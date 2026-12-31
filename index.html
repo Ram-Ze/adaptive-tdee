@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0c1016"/>
+<meta name="description" content="Private, on-device adaptive TDEE and calorie target tracker."/>
+<link rel="manifest" href="./manifest.webmanifest"/>
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png"/>
+<link rel="apple-touch-icon" href="./icons/icon-192.png"/>
+
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<title>Adaptive TDEE — Calorie Target</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--bg:#0c1016;--card:#151b24;--card2:#1b2431;--line:#253041;--tx:#e9edf3;--mut:#94a1b5;--grn:#3ddc84;--blu:#5ea9ff;--amb:#ffb454;--red:#ff6b6b}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:0 0 calc(88px + env(safe-area-inset-bottom))}
+header{max-width:540px;margin:0 auto;padding:14px 14px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:800;font-size:18px;letter-spacing:.2px}
+.chip{font-size:12.5px;color:var(--mut);background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.live{color:var(--grn);border-color:rgba(61,220,132,.35)}
+main{max-width:540px;margin:0 auto;padding:10px 14px 0}
+.tab{display:none}
+.tab.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px}
+h2{margin:0 0 10px;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:700}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-weight:600}
+input{width:100%;background:#0b0f15;border:1px solid var(--line);border-radius:12px;color:var(--tx);padding:13px 14px;font-size:17px;font-family:inherit;outline:none;min-height:48px}
+input:focus{border-color:var(--blu)}
+input::placeholder{color:#5b6879}
+.row{display:flex;gap:10px}
+.row>div{flex:1;min-width:0}
+button{font-family:inherit;cursor:pointer}
+.primary{width:100%;margin-top:14px;background:var(--grn);border:none;color:#06251a;font-weight:800;font-size:16.5px;padding:14px;border-radius:12px}
+.primary:active{transform:scale(.985)}
+.btn{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--tx);font-size:15px;font-weight:600;padding:12px;border-radius:12px}
+.btn:active{background:#222c3c}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:transparent;border:1px solid var(--line);color:var(--mut);padding:11px 6px;border-radius:11px;font-size:14.5px;font-weight:700}
+.seg button.active{background:#20304a;border-color:var(--blu);color:#cfe4ff}
+.bigrow{display:flex;gap:12px}
+.bigrow>div{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.lab{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px}
+.big{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05}
+.hint{font-size:12.5px;color:var(--mut);margin-top:8px;line-height:1.55}
+.banner{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:13.5px;color:var(--mut);margin:0 0 12px;line-height:1.55}
+.banner b{color:var(--tx)}
+.banner.ok{border-color:rgba(61,220,132,.4)}
+.banner.ok b{color:var(--grn)}
+.track{height:10px;background:#0a0e14;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:10px 0 8px}
+.fill{height:100%;width:0;background:var(--grn);border-radius:999px;transition:width .3s ease}
+.fill.over{background:var(--amb)}
+.diff{font-size:14px;font-weight:700}
+.diff.good{color:var(--grn)}.diff.over{color:var(--amb)}.diff.mut{color:var(--mut);font-weight:600}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14.5px;gap:10px}
+.kv:last-of-type{border-bottom:none}
+.kv .k{color:var(--mut)}
+.kv .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.pill{display:inline-block;margin-top:10px;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:700}
+.pill.ok{background:rgba(61,220,132,.12);color:var(--grn)}
+.pill.warn{background:rgba(255,180,84,.12);color:var(--amb)}
+.pill.info{background:rgba(94,169,255,.12);color:var(--blu)}
+.chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chips button{background:var(--card2);border:1px solid var(--line);color:var(--tx);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600}
+.chips button:active{background:#243149}
+.hrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.05)}
+.hrow:last-child{border-bottom:none}
+.hdate{font-size:13px;color:var(--mut);width:98px;flex-shrink:0}
+.hvals{flex:1;font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.del{background:none;border:none;color:var(--mut);font-size:20px;padding:4px 8px;line-height:1}
+.del:active{color:var(--red)}
+.dot{color:var(--grn);font-size:11px;font-weight:700}
+.empty{color:var(--mut);font-size:13.5px;padding:6px 0;line-height:1.5}
+#tabbar{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:rgba(12,16,22,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.tabbtn{flex:1;max-width:180px;background:none;border:none;color:var(--mut);font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px}
+.tabbtn span{font-size:20px;line-height:1.2}
+.tabbtn.active{color:var(--grn)}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);bottom:calc(80px + env(safe-area-inset-bottom));background:#1f2a3a;border:1px solid var(--line);color:var(--tx);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s ease;z-index:50;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+canvas{width:100%;display:block}
+textarea{width:100%;background:#0b0f15;border:1px solid var(--line);border-radius:12px;color:var(--tx);padding:10px;font-size:12px;font-family:ui-monospace,monospace;height:90px;resize:none}
+details{margin-top:12px}
+summary{color:var(--blu);font-size:14px;font-weight:700;cursor:pointer;padding:6px 0}
+.explain{font-size:13px;color:var(--mut);line-height:1.65;margin:6px 0 0;padding-left:18px}
+.explain li{margin-bottom:8px}
+.explain b{color:var(--tx)}
+.about{font-size:12.5px;color:var(--mut);line-height:1.6;margin-top:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Adaptive TDEE</div>
+  <div id="hdrTrend" class="chip">Log a weigh-in to start</div>
+</header>
+
+<main>
+  <!-- ============ TODAY ============ -->
+  <section id="tab-today" class="tab active">
+    <div class="card">
+      <h2>Today's check-in</h2>
+      <label for="inDate">Date</label>
+      <input type="date" id="inDate">
+      <div class="row">
+        <div>
+          <label for="inWeight">Weight (<span id="wUnitLbl">lb</span>)</label>
+          <input type="number" id="inWeight" inputmode="decimal" step="0.1" min="0" placeholder="0.0">
+        </div>
+        <div>
+          <label for="inKcal">Calories (kcal)</label>
+          <input type="number" id="inKcal" inputmode="numeric" step="10" min="0" placeholder="0">
+        </div>
+      </div>
+      <button class="primary" id="btnSave">Save check-in</button>
+      <div class="hint" id="todayMsg"></div>
+      <div class="hint">Weigh in at the same time each day (morning, after the bathroom, before eating). Log calories every day — even overeats. The <b>trend</b>, not any single day, drives your target.</div>
+    </div>
+    <div class="card">
+      <h2>Recent entries</h2>
+      <div id="histList"></div>
+      <div class="hint">Tap an entry to edit it.</div>
+    </div>
+  </section>
+
+  <!-- ============ TARGET ============ -->
+  <section id="tab-target" class="tab">
+    <div id="statusBanner" class="banner"></div>
+
+    <div class="card">
+      <h2>Your calorie target</h2>
+      <div class="bigrow">
+        <div><div class="lab">Daily target</div><div class="big" id="tDaily">—</div><div class="hint" style="margin-top:4px">kcal / day</div></div>
+        <div><div class="lab">Weekly target</div><div class="big" id="tWeekly">—</div><div class="hint" style="margin-top:4px">kcal / week</div></div>
+      </div>
+      <div class="hint" id="targetNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>Today vs target</h2>
+      <div class="kv"><span class="k">Eaten today</span><span class="v" id="todayEaten">—</span></div>
+      <div class="track"><div class="fill" id="todayFill"></div></div>
+      <div class="diff mut" id="todayDiff">—</div>
+    </div>
+
+    <div class="card">
+      <h2>Rolling last 7 days</h2>
+      <div class="kv"><span class="k">Calories vs weekly target</span><span class="v" id="weekSumEl">—</span></div>
+      <div class="track"><div class="fill" id="weekFill"></div></div>
+      <div class="diff mut" id="weekDiffEl">—</div>
+    </div>
+
+    <div class="card" id="statsWrap" hidden>
+      <h2>Adaptive stats</h2>
+      <div class="kv"><span class="k">Estimated expenditure (TDEE)</span><span class="v" id="stExp">—</span></div>
+      <div class="kv"><span class="k">Trend weight</span><span class="v" id="stTrendW">—</span></div>
+      <div class="kv"><span class="k">Your trend</span><span class="v" id="stTrendRate">—</span></div>
+      <div class="kv"><span class="k">Goal rate</span><span class="v" id="stGoalRate">—</span></div>
+      <div id="pacePill" class="pill ok">—</div>
+      <div class="hint">Expenditure is smoothed — it moves at most ±100 kcal per weigh-in, so scale noise can't whipsaw your target.</div>
+    </div>
+
+    <div class="card">
+      <h2>Goal</h2>
+      <div class="seg" id="goalSeg">
+        <button data-mode="lose">Lose</button>
+        <button data-mode="maintain">Maintain</button>
+        <button data-mode="gain">Gain</button>
+      </div>
+      <div id="goalRateRow">
+        <label for="inGoal">Goal rate per week (<span id="goalUnitLbl">lb</span>)</label>
+        <input type="number" id="inGoal" inputmode="decimal" step="0.05" min="0">
+        <div class="chips" id="goalChips">
+          <button data-v="0.25">0.25</button><button data-v="0.5">0.5</button>
+          <button data-v="0.75">0.75</button><button data-v="1">1</button>
+        </div>
+      </div>
+      <div class="hint" id="goalKcalHint"></div>
+    </div>
+
+    <div class="card">
+      <h2>Weight trend — last 30 days</h2>
+      <canvas id="chart" height="170"></canvas>
+      <div class="empty" id="chartMsg" style="display:none"></div>
+      <div class="hint">Dots: daily weigh-ins · Line: the trend your target is based on.</div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h2>Weight units</h2>
+      <div class="seg" id="unitSeg">
+        <button data-u="lb">Pounds (lb)</button>
+        <button data-u="kg">Kilograms (kg)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Starting TDEE estimate (optional)</h2>
+      <label for="inStartTdee">Estimated maintenance kcal/day</label>
+      <input type="number" id="inStartTdee" inputmode="numeric" min="500" max="6000" placeholder="e.g. 2400">
+      <div class="hint">Used as a provisional target until 14 days of data exist. Leave empty to have no target until the adaptive calculation kicks in.</div>
+    </div>
+
+    <div class="card">
+      <h2>Data</h2>
+      <div class="grid3">
+        <button class="btn" id="btnBackup">⬇ Backup</button>
+        <button class="btn" id="btnRestoreLbl">⬆ Restore</button>
+        <button class="btn" id="btnClear" style="color:var(--red)">✕ Clear</button>
+      </div>
+      <input type="file" id="fileRestore" accept=".json,application/json" style="display:none">
+      <details>
+        <summary>Copy &amp; paste backup</summary>
+        <textarea id="pasteArea" placeholder="Tap Copy to put a backup here, or paste one to restore."></textarea>
+        <div class="grid2" style="margin-top:8px">
+          <button class="btn" id="btnCopyBackup">Copy backup</button>
+          <button class="btn" id="btnPasteRestore">Restore paste</button>
+        </div>
+      </details>
+      <div class="about">Everything is stored only on this device (browser storage). No account, no server. Use <b>Backup</b> regularly — clearing browser/app data erases it.</div>
+    </div>
+
+    <div class="card">
+      <h2>How the adaptive target works</h2>
+      <ul class="explain">
+        <li><b>Baseline:</b> log weight + calories daily. After <b>14 days</b> with at least 10 weigh-ins and 10 calorie days, the calculator activates.</li>
+        <li><b>Trend, not noise:</b> a straight-line fit through your last 14 weigh-ins gives your true direction — daily water swings can't move your target.</li>
+        <li><b>Real expenditure:</b> TDEE = average daily intake + energy stored in weight change (~7,700 kcal per kg · ~3,500 kcal per lb).</li>
+        <li><b>Your target:</b> TDEE − deficit (or + surplus for gaining), recalculated at every weigh-in, moving gradually (max ±100 kcal per update).</li>
+        <li><b>Example:</b> eating 2,400 kcal avg while trending down 0.5 kg/wk ⇒ TDEE ≈ 2,950. A 0.5 kg/wk loss goal ⇒ target ≈ 2,400.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav id="tabbar">
+  <button class="tabbtn active" data-tab="today"><span>⚖️</span>Today</button>
+  <button class="tabbtn" data-tab="target"><span>🎯</span>Target</button>
+  <button class="tabbtn" data-tab="settings"><span>⚙️</span>Settings</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ================= Constants & state ================= */
+const LSKEY='adaptiveTdee.v1';
+const KCAL_PER_KG=7700, LB_PER_KG=2.20462262185, KG_PER_LB=0.45359237;
+const WINDOW_DAYS=14, MIN_WEIGH=10, MIN_KCAL=10, MIN_SPAN=6;
+const EXP_MIN=1000, EXP_MAX=6000, EXP_CAP=100, TARGET_MIN=1000;
+
+function defaultState(){
+  return {units:'lb', goalMode:'lose', goalRateKgWk:0.5*KG_PER_LB, startTdee:null, exp:null, entries:{}};
+}
+let S=(function(){
+  try{
+    const raw=localStorage.getItem(LSKEY);
+    if(raw){ const o=JSON.parse(raw); const s=Object.assign(defaultState(),o);
+      s.entries=(s.entries&&typeof s.entries==='object')?s.entries:{}; return s; }
+  }catch(e){}
+  return defaultState();
+})();
+function persist(){ try{ localStorage.setItem(LSKEY,JSON.stringify(S)); }catch(e){ toast('Could not save to this device'); } }
+
+/* ================= Helpers ================= */
+const $=id=>document.getElementById(id);
+function dstr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function pd(s){const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+function today(){return dstr(new Date());}
+function addDays(s,n){const d=pd(s);d.setDate(d.getDate()+n);return dstr(d);}
+function diffDays(a,b){return Math.round((pd(b)-pd(a))/864e5);}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function fmtK(n){return Math.round(n).toLocaleString('en-US');}
+function wUnit(){return S.units==='lb'?'lb':'kg';}
+function fmtW(kg){ if(kg==null||!isFinite(kg))return '—'; return (S.units==='lb'?kg*LB_PER_KG:kg).toFixed(1); }
+function rateStr(kgWk){ const v=S.units==='lb'?kgWk*LB_PER_KG:kgWk;
+  if(Math.abs(v)<0.005)return '0.00';
+  return (v>0?'+':'−')+Math.abs(v).toFixed(2); }
+function goalKcalPerDay(){ return S.goalMode==='maintain'?0:S.goalRateKgWk*KCAL_PER_KG/7; }
+function numOrNull(v){const n=parseFloat(v);return isFinite(n)?n:null;}
+
+let toastTimer;
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ================= Core math ================= */
+function linreg(pts){ // least squares fit y = a + b*x
+  const n=pts.length; if(n<2)return null;
+  let sx=0,sy=0,sxy=0,sxx=0;
+  for(const p of pts){sx+=p.x;sy+=p.y;sxy+=p.x*p.y;sxx+=p.x*p.x;}
+  const den=n*sxx-sx*sx; if(!(den>0))return null;
+  const b=(n*sxy-sx*sy)/den; return {b,a:(sy-b*sx)/n};
+}
+
+function compute(){
+  const t=today();
+  const dates=Object.keys(S.entries).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const R={t,count:dates.length,dayCount:0,first:dates[0]||null,ready:false,wCount:0,kCount:0,needMsg:''};
+  if(dates.length) R.dayCount=diffDays(dates[0],t)+1;
+
+  const from=addDays(t,-(WINDOW_DAYS-1)); // 14-day rolling window
+  const wPts=[],kPts=[];
+  for(const d of dates){
+    if(d<from||d>t)continue;
+    const e=S.entries[d];
+    if(e.w!=null&&isFinite(e.w))wPts.push({d,kg:e.w});
+    if(e.k!=null&&isFinite(e.k))kPts.push(e.k);
+  }
+  R.wCount=wPts.length; R.kCount=kPts.length;
+  R.ready=dates.length>0 && R.dayCount>=WINDOW_DAYS && wPts.length>=MIN_WEIGH && kPts.length>=MIN_KCAL;
+
+  if(R.ready){
+    const x0=pd(wPts[0].d).getTime();
+    const pts=wPts.map(p=>({x:(pd(p.d).getTime()-x0)/864e5,y:p.kg}));
+    const span=pts[pts.length-1].x-pts[0].x;
+    const lr=linreg(pts);
+    if(lr&&span>=MIN_SPAN){
+      const xT=(pd(t).getTime()-x0)/864e5;
+      R.trendKg=lr.a+lr.b*xT;          // trend weight today
+      R.slopeDayKg=lr.b;               // kg/day
+      R.trendWeekKg=lr.b*7;            // kg/week (signed)
+      R.avgKcal=kPts.reduce((s,k)=>s+k,0)/kPts.length;   // 2-week avg intake
+      // Expenditure = intake - energy stored in weight change
+      R.expRaw=clamp(R.avgKcal-R.slopeDayKg*KCAL_PER_KG,EXP_MIN,EXP_MAX);
+      // Smooth: move at most ±100 kcal per recalc
+      let e2=(S.exp==null)?R.expRaw:S.exp+clamp(R.expRaw-S.exp,-EXP_CAP,EXP_CAP);
+      R.exp=clamp(Math.round(e2/5)*5,EXP_MIN,EXP_MAX);
+      // Target from goal rate
+      const gk=S.goalRateKgWk*KCAL_PER_KG/7;
+      let daily=S.exp;
+      if(S.goalMode==='lose')daily=S.exp-gk;
+      else if(S.goalMode==='gain')daily=S.exp+gk;
+      R.floored=daily<TARGET_MIN;
+      R.daily=Math.max(TARGET_MIN,Math.round(daily/10)*10);
+      R.weekly=R.daily*7;
+      R.goalWeekKg=S.goalMode==='maintain'?0:(S.goalMode==='lose'?-1:1)*S.goalRateKgWk;
+      R.pace=R.trendWeekKg-R.goalWeekKg;
+    }else{ R.ready=false; R.needMsg='Weigh-ins must span at least a week for a reliable trend.'; }
+  }
+
+  // Provisional target from optional starting estimate
+  if(!R.ready&&S.startTdee){
+    const gk=S.goalRateKgWk*KCAL_PER_KG/7;
+    let daily=S.startTdee;
+    if(S.goalMode==='lose')daily=S.startTdee-gk;
+    else if(S.goalMode==='gain')daily=S.startTdee+gk;
+    R.prov={exp:S.startTdee,daily:Math.max(TARGET_MIN,Math.round(daily/10)*10)};
+    R.prov.weekly=R.prov.daily*7;
+  }
+
+  // Last 7 days intake
+  const w7=addDays(t,-6); let sum7=0,days7=0;
+  for(const d of dates){ if(d>=w7&&d<=t){const e=S.entries[d]; if(e.k!=null&&isFinite(e.k)){sum7+=e.k;days7++;}} }
+  R.sum7=sum7; R.days7=days7;
+  const te=S.entries[t];
+  R.todayKcal=(te&&te.k!=null&&isFinite(te.k))?te.k:null;
+  return R;
+}
+
+function recompute(){
+  R=compute();
+  if(R.ready&&R.exp!=null){ S.exp=R.exp; persist(); R=compute(); }
+}
+let R=compute();
+
+/* ================= Renderers ================= */
+function renderHeader(){
+  const h=$('hdrTrend');
+  if(R.ready){ h.textContent='Trend '+fmtW(R.trendKg)+' '+wUnit()+' · '+rateStr(R.trendWeekKg)+' '+wUnit()+'/wk'; h.className='chip live'; }
+  else if(R.count>0){ h.textContent='Baseline day '+Math.min(R.dayCount,WINDOW_DAYS)+'/'+WINDOW_DAYS; h.className='chip'; }
+  else{ h.textContent='Log a weigh-in to start'; h.className='chip'; }
+}
+
+function renderToday(){
+  const d=$('inDate').value||today();
+  const e=S.entries[d];
+  $('wUnitLbl').textContent=wUnit();
+  $('inWeight').value=(e&&e.w!=null)?fmtW(e.w):'';
+  $('inKcal').value=(e&&e.k!=null)?e.k:'';
+  const el=$('todayMsg');
+  const tgt=R.ready?R.daily:(R.prov?R.prov.daily:null);
+  if(tgt!=null){
+    const te=S.entries[today()];
+    const k=(te&&te.k!=null)?te.k:null;
+    if(k==null){ el.style.color=''; el.textContent='No calories logged for today yet · target '+fmtK(tgt)+' kcal'; }
+    else{ const rem=tgt-k;
+      el.style.color=rem>=0?'var(--grn)':'var(--amb)';
+      el.textContent='Today: '+fmtK(k)+' / '+fmtK(tgt)+' kcal · '+(rem>=0?fmtK(rem)+' left':fmtK(-rem)+' over'); }
+  }else{ el.style.color=''; el.textContent=''; }
+  renderHistory();
+}
+
+function renderHistory(){
+  const box=$('histList');
+  const ds=Object.keys(S.entries).sort().reverse().slice(0,14);
+  if(!ds.length){ box.innerHTML='<div class="empty">No entries yet. Your first check-in starts the 14-day baseline.</div>'; return; }
+  box.innerHTML=ds.map(d=>{
+    const e=S.entries[d];
+    const label=pd(d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const w=e.w!=null?fmtW(e.w)+' '+wUnit():'—';
+    const k=e.k!=null?fmtK(e.k)+' kcal':'—';
+    return '<div class="hrow" data-date="'+d+'"><div class="hdate">'+label+(d===today()?' <span class="dot">today</span>':'')+
+      '</div><div class="hvals">'+w+' · '+k+'</div><button class="del" data-del="'+d+'" aria-label="Delete entry">×</button></div>';
+  }).join('');
+}
+
+function renderTarget(){
+  // Status banner
+  const b=$('statusBanner');
+  if(R.count===0){
+    b.innerHTML='<b>Welcome!</b> Log your first weigh-in and calories on the <b>Today</b> tab. After 14 days of data, your targets become fully adaptive.';
+    b.className='banner';
+  }else if(!R.ready){
+    const needD=Math.max(0,WINDOW_DAYS-R.dayCount); const parts=[];
+    if(needD>0)parts.push(needD+' more day'+(needD>1?'s':'')+' of logging');
+    if(R.wCount<MIN_WEIGH)parts.push((MIN_WEIGH-R.wCount)+' more weigh-in'+(MIN_WEIGH-R.wCount>1?'s':''));
+    if(R.kCount<MIN_KCAL)parts.push((MIN_KCAL-R.kCount)+' more calorie day'+(MIN_KCAL-R.kCount>1?'s':''));
+    if(R.needMsg)parts.push(R.needMsg);
+    b.innerHTML='<b>Building your baseline — day '+Math.min(R.dayCount,WINDOW_DAYS)+' of '+WINDOW_DAYS+'.</b>'+
+      (parts.length?' Needs: '+parts.join(', ')+'.':' Calculating on your next weigh-in…');
+    b.className='banner';
+  }else{
+    b.innerHTML='<b>✓ Adaptive tracking active.</b> Targets update automatically after each weigh-in based on your 14-day trend.';
+    b.className='banner ok';
+  }
+
+  // Targets
+  const tgt=R.ready?{exp:R.exp,daily:R.daily,weekly:R.weekly,prov:false}
+          :(R.prov?{exp:R.prov.exp,daily:R.prov.daily,weekly:R.prov.weekly,prov:true}:null);
+  const note=$('targetNote');
+  if(tgt){
+    $('tDaily').textContent=fmtK(tgt.daily);
+    $('tWeekly').textContent=fmtK(tgt.weekly);
+    note.innerHTML=tgt.prov
+      ?'Provisional target from your starting estimate of '+fmtK(tgt.exp)+' kcal/day. Becomes fully adaptive after 14 days of data.'
+      :'From expenditure ≈ <b>'+fmtK(tgt.exp)+' kcal/day</b> (14-day trend, smoothed).'+(R.floored?' Floored at 1,000 kcal for safety.':'');
+  }else{
+    $('tDaily').textContent='—'; $('tWeekly').textContent='—';
+    note.textContent='No target yet. Keep logging — or add an optional starting TDEE estimate in Settings for a provisional target.';
+  }
+
+  // Today vs target
+  const bar=$('todayFill'), eaten=$('todayEaten'), diff=$('todayDiff');
+  if(tgt){
+    if(R.todayKcal==null){
+      eaten.textContent='Not logged yet'; diff.textContent='Target '+fmtK(tgt.daily)+' kcal';
+      diff.className='diff mut'; bar.style.width='0%'; bar.className='fill';
+    }else{
+      const rem=tgt.daily-R.todayKcal;
+      eaten.textContent=fmtK(R.todayKcal)+' kcal';
+      diff.textContent=rem>=0?fmtK(rem)+' kcal left':fmtK(-rem)+' kcal over';
+      diff.className='diff '+(rem>=0?'good':'over');
+      bar.style.width=clamp(R.todayKcal/tgt.daily*100,0,100)+'%';
+      bar.className='fill'+(rem<0?' over':'');
+    }
+  }else{
+    eaten.textContent='—'; diff.textContent='No target yet'; diff.className='diff mut';
+    bar.style.width='0%'; bar.className='fill';
+  }
+
+  // Week progress
+  const wf=$('weekFill'), ws=$('weekSumEl'), wd=$('weekDiffEl');
+  if(tgt){
+    ws.textContent=fmtK(R.sum7)+' / '+fmtK(tgt.weekly)+' kcal';
+    wf.style.width=clamp(R.sum7/tgt.weekly*100,0,100)+'%';
+    wf.className='fill'+(R.sum7>tgt.weekly?' over':'');
+    const avg=R.days7?R.sum7/R.days7:0;
+    wd.textContent=R.days7+' day'+(R.days7===1?'':'s')+' logged · avg '+fmtK(avg)+' vs '+fmtK(tgt.daily)+' target';
+    wd.className='diff '+(R.sum7<=tgt.weekly?'good':'over');
+  }else{
+    ws.textContent='—'; wd.textContent='No target yet'; wd.className='diff mut';
+    wf.style.width='0%'; wf.className='fill';
+  }
+
+  // Adaptive stats
+  const st=$('statsWrap');
+  if(R.ready){
+    st.hidden=false;
+    $('stExp').textContent=fmtK(R.exp)+' kcal/day';
+    $('stTrendW').textContent=fmtW(R.trendKg)+' '+wUnit();
+    $('stTrendRate').textContent=rateStr(R.trendWeekKg)+' '+wUnit()+'/wk';
+    $('stGoalRate').textContent=rateStr(R.goalWeekKg)+' '+wUnit()+'/wk';
+    const p=$('pacePill');
+    if(Math.abs(R.pace)<0.06){p.textContent='✓ On pace with goal';p.className='pill ok';}
+    else if(R.pace>0){p.textContent='▼ Weight above pace — target stepping down';p.className='pill warn';}
+    else{p.textContent='▲ Weight below pace — target stepping up';p.className='pill info';}
+  }else st.hidden=true;
+
+  updateGoalUI();
+}
+
+function updateGoalUI(){
+  document.querySelectorAll('#goalSeg button').forEach(b=>b.classList.toggle('active',b.dataset.mode===S.goalMode));
+  $('goalRateRow').style.display=S.goalMode==='maintain'?'none':'';
+  const gi=$('inGoal');
+  if(S.goalMode!=='maintain'&&document.activeElement!==gi){
+    const v=S.units==='lb'?S.goalRateKgWk*LB_PER_KG:S.goalRateKgWk;
+    gi.value=String(Math.round(v*100)/100);
+  }
+  $('goalUnitLbl').textContent=wUnit()+'/wk';
+  const gk=goalKcalPerDay();
+  $('goalKcalHint').textContent=S.goalMode==='maintain'
+    ?'Maintenance — your target equals your expenditure.'
+    :'≈ '+fmtK(gk)+' kcal/day '+(S.goalMode==='lose'?'deficit':'surplus')+' · assumes ~7,700 kcal per kg (3,500 per lb).';
+}
+
+function renderSettings(){
+  document.querySelectorAll('#unitSeg button').forEach(b=>b.classList.toggle('active',b.dataset.u===S.units));
+  $('inStartTdee').value=(S.startTdee!=null)?S.startTdee:'';
+}
+
+/* ================= Chart ================= */
+function drawChart(){
+  const cv=$('chart'); if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const msg=$('chartMsg');
+  const t=today(), N=30, from=addDays(t,-(N-1));
+  const pts=Object.keys(S.entries).sort()
+    .filter(d=>d>=from&&d<=t&&S.entries[d].w!=null)
+    .map(d=>({t:diffDays(from,d),kg:S.entries[d].w}));
+  if(pts.length<2){
+    cv.style.display='none'; msg.style.display='';
+    msg.textContent='Log at least two weigh-ins in the last 30 days to see your trend chart.';
+    return;
+  }
+  cv.style.display=''; msg.style.display='none';
+  const W=cv.clientWidth||cv.parentElement.clientWidth, H=170;
+  const dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr; cv.height=H*dpr; cv.style.height=H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  const conv=kg=>S.units==='lb'?kg*LB_PER_KG:kg;
+  const ys=pts.map(p=>conv(p.kg));
+  let min=Math.min(...ys),max=Math.max(...ys);
+  if(max-min<1){const m=(max+min)/2;min=m-0.5;max=m+0.5;}
+  const pad=(max-min)*0.15; min-=pad; max+=pad;
+  const L=40,Rm=8,T=10,B=22;
+  const X=td=>L+(W-L-Rm)*(td/(N-1));
+  const Y=v=>T+(H-T-B)*(1-(v-min)/(max-min));
+  // gridlines
+  ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.fillStyle='#94a1b5';
+  ctx.font='10px -apple-system,system-ui,sans-serif'; ctx.textBaseline='middle'; ctx.textAlign='left';
+  for(let g=0;g<4;g++){
+    const v=min+(max-min)*g/3, y=Y(v);
+    ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(W-Rm,y); ctx.stroke();
+    ctx.fillText(v.toFixed((max-min)>20?0:1),2,y);
+  }
+  // trend line (fit over visible points)
+  const lr=linreg(pts.map(p=>({x:p.t,y:p.kg})));
+  if(lr){
+    ctx.strokeStyle='#5ea9ff'; ctx.lineWidth=2; ctx.beginPath();
+    ctx.moveTo(X(0),Y(conv(lr.a)));
+    ctx.lineTo(X(N-1),Y(conv(lr.a+lr.b*(N-1))));
+    ctx.stroke();
+  }
+  // weigh-in dots
+  ctx.fillStyle='#3ddc84';
+  for(const p of pts){ ctx.beginPath(); ctx.arc(X(p.t),Y(conv(p.kg)),2.5,0,7); ctx.fill(); }
+  // x labels
+  ctx.fillStyle='#94a1b5'; ctx.textBaseline='alphabetic';
+  ctx.textAlign='left'; ctx.fillText(addDays(t,-(N-1)).slice(5),L,H-6);
+  ctx.textAlign='right'; ctx.fillText('today',W-Rm,H-6);
+}
+
+/* ================= Actions ================= */
+ $('btnSave').addEventListener('click',()=>{
+  const d=$('inDate').value;
+  if(!d){toast('Choose a date');return;}
+  const prev=S.entries[d]||{w:null,k:null};
+  let w=prev.w,k=prev.k;
+  const wRaw=$('inWeight').value.trim(), kRaw=$('inKcal').value.trim();
+  if(wRaw!==''){ const v=parseFloat(wRaw); if(!(v>0&&v<1000)){toast('Weight looks off');return;} w=S.units==='lb'?v*KG_PER_LB:v; }
+  if(kRaw!==''){ const v=Math.round(parseFloat(kRaw)); if(!(v>=0&&v<20000)){toast('Calories look off');return;} k=v; }
+  if(w==null&&k==null){ delete S.entries[d]; toast('Entry removed'); }
+  else{ S.entries[d]={w,k}; toast('Saved '+d+' ✓'); }
+  persist(); recompute(); renderAll();
+});
+
+ $('inDate').addEventListener('change',renderToday);
+
+ $('histList').addEventListener('click',ev=>{
+  const del=ev.target.closest('.del');
+  if(del){ const d=del.dataset.del;
+    if(confirm('Delete entry for '+d+'?')){ delete S.entries[d]; persist(); recompute(); renderAll(); toast('Deleted '+d); }
+    return; }
+  const row=ev.target.closest('.hrow');
+  if(row){ $('inDate').value=row.dataset.date; renderToday(); window.scrollTo({top:0,behavior:'smooth'}); }
+});
+
+ $('goalSeg').addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b)return;
+  S.goalMode=b.dataset.mode; persist(); recompute(); renderAll();
+});
+ $('goalChips').addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b)return;
+  setGoalRate(parseFloat(b.dataset.v));
+});
+ $('inGoal').addEventListener('change',()=>{
+  const v=parseFloat($('inGoal').value);
+  if(isNaN(v)||v<0){toast('Enter a rate of 0 or more');return;}
+  setGoalRate(v);
+});
+function setGoalRate(dispVal){
+  let kg=S.units==='lb'?dispVal*KG_PER_LB:dispVal;
+  if(!isFinite(kg)||kg<0)return;
+  const capped=kg>2;
+  S.goalRateKgWk=Math.min(2,kg);
+  persist(); recompute(); renderAll();
+  if(capped)toast('Rate capped at 2 kg (≈4.4 lb) per week');
+}
+
+ $('unitSeg').addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b||b.dataset.u===S.units)return;
+  S.units=b.dataset.u; persist(); recompute(); renderAll();
+});
+
+ $('inStartTdee').addEventListener('change',()=>{
+  const v=$('inStartTdee').value.trim();
+  if(v===''){S.startTdee=null;}
+  else{ const n=parseFloat(v);
+    S.startTdee=(isFinite(n)&&n>=500&&n<=6000)?Math.round(n):null;
+    if(S.startTdee===null)toast('Enter a value between 500–6000'); }
+  persist(); recompute(); renderAll();
+});
+
+/* ---- Backup / Restore ---- */
+function backupText(){ return JSON.stringify({app:'adaptive-tdee',version:1,exported:new Date().toISOString(),data:S},null,2); }
+function applyBackup(obj){
+  const d=obj&&obj.data?obj.data:obj;
+  if(!d||typeof d.entries!=='object'||d.entries===null)throw new Error('bad');
+  if(!confirm('Restore this backup? Current data on this device will be replaced.'))return false;
+  S=Object.assign(defaultState(),d);
+  S.entries={};
+  for(const k of Object.keys(d.entries)){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(k)){ const e=d.entries[k]||{}; S.entries[k]={w:numOrNull(e.w),k:numOrNull(e.k)}; }
+  }
+  persist(); recompute(); renderAll(); toast('Backup restored ✓');
+  return true;
+}
+ $('btnBackup').addEventListener('click',()=>{
+  const blob=new Blob([backupText()],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='adaptive-tdee-backup-'+today()+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  toast('Backup file saved');
+});
+ $('btnRestoreLbl').addEventListener('click',()=>$('fileRestore').click());
+ $('fileRestore').addEventListener('change',ev=>{
+  const f=ev.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{ try{ applyBackup(JSON.parse(rd.result)); }catch(e){ toast("That file isn't a valid backup"); } ev.target.value=''; };
+  rd.readAsText(f);
+});
+ $('btnCopyBackup').addEventListener('click',()=>{
+  const txt=backupText(); $('pasteArea').value=txt;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('Backup copied — paste it somewhere safe'),
+      ()=>{$('pasteArea').select();toast('Select & copy the text manually');});
+  }else{ $('pasteArea').select(); toast('Select & copy the text manually'); }
+});
+ $('btnPasteRestore').addEventListener('click',()=>{
+  const txt=$('pasteArea').value.trim();
+  if(!txt){toast('Paste a backup first');return;}
+  try{ applyBackup(JSON.parse(txt)); }catch(e){ toast('Not a valid backup'); }
+});
+ $('btnClear').addEventListener('click',()=>{
+  if(confirm('Delete ALL data on this device? This cannot be undone.')){
+    S=defaultState(); persist(); recompute(); renderAll(); toast('All data cleared');
+  }
+});
+
+/* ---- Tabs ---- */
+document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabbtn').forEach(x=>x.classList.toggle('active',x===b));
+  const id=b.dataset.tab;
+  document.querySelectorAll('main .tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+id));
+  window.scrollTo({top:0});
+  if(id==='target')requestAnimationFrame(drawChart);
+}));
+window.addEventListener('resize',()=>{ if($('tab-target').classList.contains('active'))drawChart(); });
+
+/* ================= Init ================= */
+function renderAll(){
+  renderHeader(); renderToday(); renderTarget(); renderSettings();
+  if($('tab-target').classList.contains('active'))drawChart();
+}
+ $('inDate').value=today();
+recompute();
+renderAll();
+</script>
+
+<script>
+/* PWA: register the offline app shell. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
